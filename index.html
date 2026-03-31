@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alliance Hub — Content Manager</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#FAFAFA;--white:#FFF;--black:#111;--text:#333;--tl:#888;--border:#EBEBEB;--bh:#D0D0D0;--lav:#ECE5F5;--ld:#8B6AAE;--lime:#DBEF4C;--gp:#E5F5EC;--gd:#3D8B5E;--red:#D44;--amber:#C98B1D}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',-apple-system,sans-serif;background:var(--bg);color:var(--black);min-height:100vh;display:flex}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:#ddd;border-radius:4px}
+.serif{font-family:'Instrument Serif',Georgia,serif;font-style:normal}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideIn{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:translateX(0)}}
+@keyframes modalIn{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+#sidebar{width:260px;background:var(--white);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;animation:slideIn .25s ease;transition:margin-left .25s}
+#sidebar.hidden{margin-left:-260px}
+.sb-brand{padding:28px 22px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:14}
+.sb-logo{width:44px;height:44px;border-radius:14px;background:var(--black);display:flex;align-items:center;justify-content:center;color:var(--lime);font-size:22px;font-weight:700}
+.sb-label{font-size:10px;color:var(--tl);letter-spacing:2.5px;text-transform:uppercase;margin-top:2px}
+.sb-section-title{font-size:10px;font-weight:600;color:#bbb;letter-spacing:2.5px;text-transform:uppercase;padding:16px 16px 8px}
+.sb-btn{display:flex;align-items:center;gap:10px;padding:9px 16px;border-radius:12px;border:none;outline:none;width:100%;font-family:inherit;font-size:13px;cursor:pointer;transition:background .12s;background:0 0;color:var(--tl);text-align:left}
+.sb-btn:hover{background:#f5f3f7}.sb-btn.active{background:var(--lav);color:var(--black);font-weight:600}
+.sb-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;background:#ddd;transition:background .15s}
+.sb-btn.active .sb-dot{background:var(--ld)}
+.sb-badge{margin-left:auto;background:var(--black);color:var(--white);font-size:10px;font-weight:700;border-radius:7px;padding:2px 8px}
+.sb-stats{padding:18px 22px 24px;border-top:1px solid var(--border);margin-top:auto}
+.sb-stat{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+.sb-stat span:first-child{font-size:12px;color:var(--tl)}.sb-stat-val{font-size:24px}
+
+#main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{padding:12px 32px;background:var(--white);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:14}
+.topbar-toggle{background:0 0;border:1.5px solid var(--border);border-radius:10px;width:40px;height:40px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:17px;color:var(--black)}
+.search-wrap{flex:1;max-width:460px;position:relative}
+.search-wrap svg{position:absolute;left:14px;top:50%;transform:translateY(-50%)}
+.search-input{width:100%;padding:10px 16px 10px 42px;border-radius:14px;border:1.5px solid var(--border);background:var(--bg);color:var(--black);font-size:13px;outline:none;font-family:inherit;font-weight:500;transition:border-color .15s}
+.search-input:focus{border-color:var(--ld);box-shadow:0 0 0 3px var(--lav)}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:14}
+.topbar-date{text-align:right;line-height:1.2}.topbar-date-day{font-size:26px}
+.topbar-date-label{font-size:9px;color:var(--tl);letter-spacing:2px;font-weight:600}
+.filter-pill{display:inline-flex;align-items:center;gap:5px;border-radius:100px;padding:5px 14px;font-size:12px;font-weight:600;background:var(--lav);color:var(--ld)}
+.filter-pill .close{cursor:pointer;opacity:.5;margin-left:4px;font-size:14px}
+#content{flex:1;overflow:auto;padding:32px 36px 48px}
+.pill{display:inline-flex;align-items:center;gap:5px;border-radius:100px;padding:4px 13px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.pill-black{background:var(--black);color:var(--white)}.pill-lav{background:var(--lav);color:var(--ld)}
+.pill-green{background:var(--gp);color:var(--gd)}.pill-alta{background:#FEF1F1;color:var(--red)}
+.pill-media{background:#FEF8EC;color:var(--amber)}.pill-baja{background:var(--gp);color:var(--gd)}
+.pill-update{background:var(--lav);color:var(--ld)}.pill-evidence{background:var(--gp);color:var(--gd)}
+.pill-note{background:#FEF8EC;color:var(--amber)}
+.card{background:var(--white);border-radius:16px;border:1px solid var(--border);transition:all .22s}
+.card:hover{border-color:var(--bh);box-shadow:0 8px 30px rgba(0,0,0,.04);transform:translateY(-2px)}
+.ctx-menu{position:absolute;top:14px;right:14px;display:flex;gap:4px}
+.ctx-btn{background:0 0;border:none;cursor:pointer;padding:5px 7px;border-radius:8px;color:var(--tl);font-size:14px;transition:all .12s;line-height:1}
+.ctx-btn:hover{background:var(--lav);color:var(--ld)}
+.btn-primary{padding:10px 24px;border-radius:12px;border:none;background:var(--black);color:var(--white);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;transition:opacity .15s}
+.btn-primary:hover{opacity:.85}
+.btn-secondary{padding:10px 24px;border-radius:12px;border:1.5px solid var(--border);background:0 0;color:var(--text);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit}
+.btn-danger{padding:8px 18px;border-radius:10px;border:none;background:var(--red);color:var(--white);font-size:12px;font-weight:600;cursor:pointer;font-family:inherit}
+.task-check{width:24px;height:24px;border-radius:7px;flex-shrink:0;margin-top:2px;border:2px solid var(--border);background:0 0;color:var(--white);font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-weight:700;transition:all .15s}
+.task-check.done{border:none;background:var(--black)}
+.modal-overlay{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.3);backdrop-filter:blur(4px)}
+.modal-box{background:var(--white);border-radius:20px;padding:28px 30px;width:100%;max-width:520px;max-height:85vh;overflow:auto;box-shadow:0 24px 80px rgba(0,0,0,.12);animation:modalIn .2s ease}
+.modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}
+.modal-close{background:0 0;border:none;font-size:22px;cursor:pointer;color:var(--tl);line-height:1;padding:4px}
+.field{margin-bottom:16px}.field label{display:block;font-size:12px;font-weight:600;color:var(--text);margin-bottom:6px}
+.field input,.field select,.field textarea{width:100%;padding:9px 14px;border-radius:10px;border:1.5px solid var(--border);background:var(--bg);color:var(--black);font-size:13px;font-family:inherit;font-weight:500;outline:none;transition:border-color .15s,box-shadow .15s}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--ld);box-shadow:0 0 0 3px var(--lav)}
+.field textarea{min-height:70px;resize:vertical}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:8px}
+.share-chip{cursor:pointer;transition:all .12s}
+.share-chip.active{background:var(--black)!important;color:var(--white)!important}
+.content-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px}
+.section-header{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:28px}
+.section-title{font-size:42px;letter-spacing:-1px;line-height:1.05}
+.section-sub{font-size:14px;color:var(--tl);margin-top:6px}
+.anim-up{animation:fadeUp .35s ease both}
+.add-row{margin-top:16px;padding:16px 22px;border-radius:16px;border:2px dashed var(--border);color:var(--tl);font-size:14px;display:flex;align-items:center;gap:12px;cursor:pointer;font-weight:500;background:0 0;width:100%;font-family:inherit;text-align:left}
+.add-row:hover{border-color:var(--bh)}
+.add-icon{width:32px;height:32px;border-radius:10px;background:var(--lime);display:flex;align-items:center;justify-content:center;color:var(--black);font-size:20px;font-weight:700;flex-shrink:0}
+.log-timeline{position:relative;padding-left:36px}
+.log-line{position:absolute;left:13px;top:8px;bottom:8px;width:2px;background:linear-gradient(180deg,rgba(139,106,174,.4),var(--border));border-radius:2px}
+.log-entry{margin-bottom:20px;position:relative}
+.log-dot{position:absolute;left:-30px;top:22px;width:14px;height:14px;border-radius:50%;background:var(--ld);border:3px solid var(--bg);z-index:1}
+.sync-dot{width:8px;height:8px;border-radius:50%;background:#4CAF50;display:inline-block;margin-right:6px}
+.sync-dot.offline{background:var(--red);animation:pulse 1.5s infinite}
+.resource-link{display:inline-block;margin-top:10px;font-size:11px;color:var(--ld);font-weight:600;text-decoration:none}
+.resource-link:hover{text-decoration:underline}
+@media(max-width:768px){#sidebar{position:fixed;z-index:100;height:100vh}#sidebar.hidden{margin-left:-260px}.content-grid{grid-template-columns:1fr}.section-title{font-size:30px}#content{padding:20px 16px 40px}.topbar{padding:12px 16px}}
+</style>
+</head>
+<body>
+
+<nav id="sidebar">
+  <div class="sb-brand">
+    <div class="sb-logo">A</div>
+    <div><div class="serif" style="font-size:21px">Alliance Hub</div><div class="sb-label">Content Manager</div></div>
+  </div>
+  <div style="padding:14px 10px 4px">
+    <div class="sb-section-title">Menú</div>
+    <button class="sb-btn active" data-tab="repo" onclick="switchTab('repo')"><span style="font-size:16px">📂</span> Repositorio</button>
+    <button class="sb-btn" data-tab="tasks" onclick="switchTab('tasks')"><span style="font-size:16px">✅</span> Pendientes <span class="sb-badge" id="pending-badge">0</span></button>
+    <button class="sb-btn" data-tab="log" onclick="switchTab('log')"><span style="font-size:16px">📋</span> Registro</button>
+  </div>
+  <div style="padding:6px 10px;flex:1">
+    <div class="sb-section-title">Alianzas</div>
+    <button class="sb-btn active" data-alliance="all" onclick="filterAlliance('all')"><span class="sb-dot"></span> Todas</button>
+    <button class="sb-btn" data-alliance="up" onclick="filterAlliance('up')"><span class="sb-dot"></span> 🏛️ UP</button>
+    <button class="sb-btn" data-alliance="unis" onclick="filterAlliance('unis')"><span class="sb-dot"></span> 🎓 UNIS</button>
+    <button class="sb-btn" data-alliance="uninorte" onclick="filterAlliance('uninorte')"><span class="sb-dot"></span> 🌊 UNINORTE</button>
+    <button class="sb-btn" data-alliance="scala" onclick="filterAlliance('scala')"><span class="sb-dot"></span> ⚡ SCALA</button>
+    <button class="sb-btn" data-alliance="formacion" onclick="filterAlliance('formacion')"><span class="sb-dot"></span> 📚 Formación Docente</button>
+    <button class="sb-btn" data-alliance="generales" onclick="filterAlliance('generales')"><span class="sb-dot"></span> 🔗 Generales Coord.</button>
+  </div>
+  <div class="sb-stats">
+    <div class="sb-stat"><span>Contenidos</span><span class="serif sb-stat-val" id="stat-content">0</span></div>
+    <div class="sb-stat"><span>Pendientes</span><span class="serif sb-stat-val" style="color:var(--ld)" id="stat-pending">0</span></div>
+    <div style="margin-top:12px;font-size:11px;color:var(--tl)"><span class="sync-dot" id="sync-dot"></span><span id="sync-label">Conectando...</span></div>
+  </div>
+</nav>
+
+<div id="main">
+  <div class="topbar">
+    <button class="topbar-toggle" onclick="toggleSidebar()">☰</button>
+    <div class="search-wrap">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input class="search-input" type="text" placeholder="Buscar contenido, tags, documentos..." oninput="onSearch(this.value)">
+    </div>
+    <div class="topbar-right">
+      <div id="alliance-filter-pill" style="display:none"></div>
+      <div class="topbar-date">
+        <div class="serif topbar-date-day" id="today-day"></div>
+        <div class="topbar-date-label" id="today-label"></div>
+      </div>
+    </div>
+  </div>
+  <div id="content"><div style="display:flex;align-items:center;justify-content:center;height:60vh;color:var(--tl)"><div style="text-align:center"><div style="font-size:32px;margin-bottom:12px">⏳</div>Conectando con Firebase...</div></div></div>
+</div>
+
+<div id="modal-container"></div>
+
+<!-- Firebase SDK (compat for simplicity) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+
+<script>
+// ── FIREBASE INIT ──
+firebase.initializeApp({
+  apiKey: "AIzaSyAsD3JWNpD7n0NxCFzdyUqTxARmmecWEpw",
+  authDomain: "alliance-hub-ecaf3.firebaseapp.com",
+  projectId: "alliance-hub-ecaf3",
+  storageBucket: "alliance-hub-ecaf3.firebasestorage.app",
+  messagingSenderId: "294604997047",
+  appId: "1:294604997047:web:6f6b055c4b104880d46832"
+});
+const db = firebase.firestore();
+
+// ── CONSTANTS ──
+const ALLIANCES=[{id:"up",name:"UP",icon:"🏛️"},{id:"unis",name:"UNIS",icon:"🎓"},{id:"uninorte",name:"UNINORTE",icon:"🌊"},{id:"scala",name:"SCALA",icon:"⚡"},{id:"formacion",name:"Formación Docente",icon:"📚"},{id:"generales",name:"Generales Coord.",icon:"🔗"}];
+const TYPES=[{id:"manual",label:"Manual de Marca",icon:"🎨"},{id:"presentacion",label:"Presentación",icon:"📊"},{id:"video",label:"Video / Tutorial",icon:"🎬"},{id:"plantilla",label:"Plantilla",icon:"📄"},{id:"documento",label:"Documentación",icon:"📝"},{id:"proceso",label:"Proceso",icon:"⚙️"},{id:"acceso",label:"Acceso / Plataforma",icon:"🔑"},{id:"mail",label:"Cadena de Mail",icon:"📧"},{id:"anuncio",label:"Anuncio",icon:"📢"}];
+const PRIORITIES=[{id:"alta",label:"Alta"},{id:"media",label:"Media"},{id:"baja",label:"Baja"}];
+const LOG_TYPES=[{id:"update",label:"Actualización"},{id:"evidence",label:"Evidencia"},{id:"note",label:"Nota"}];
+
+const SEED_CONTENT=[
+  {title:"Manual de Marca UP 2026",alliance:"up",type:"manual",tags:["branding","logo","colores"],date:"2026-03-28",shared:false,sharedWith:[],url:""},
+  {title:"Presentación Bienvenida Q2",alliance:"up",type:"presentacion",tags:["onboarding","nuevos"],date:"2026-03-25",shared:true,sharedWith:["unis","uninorte"],url:""},
+  {title:"Tutorial Plataforma LMS",alliance:"unis",type:"video",tags:["lms","canvas"],date:"2026-03-20",shared:true,sharedWith:["up","scala"],url:""},
+  {title:"Plantilla Syllabus Estándar",alliance:"generales",type:"plantilla",tags:["syllabus","académico"],date:"2026-03-15",shared:true,sharedWith:["up","unis","uninorte","scala","formacion"],url:""},
+  {title:"Proceso de Inscripción",alliance:"uninorte",type:"proceso",tags:["inscripción","admisiones"],date:"2026-03-10",shared:false,sharedWith:[],url:""},
+];
+const SEED_TASKS=[
+  {text:"Actualizar manual de marca UP con nuevos colores",alliance:"up",priority:"alta",done:false,date:"2026-03-31"},
+  {text:"Subir video tutorial Canvas para UNIS",alliance:"unis",priority:"media",done:false,date:"2026-03-31"},
+  {text:"Revisar cadena de mails SCALA con coordinación",alliance:"scala",priority:"alta",done:true,date:"2026-03-30"},
+];
+const SEED_LOG=[
+  {date:"2026-03-31",alliance:"up",text:"Se actualizó la paleta de colores en el manual de marca",type:"update"},
+  {date:"2026-03-30",alliance:"scala",text:"Se envió cadena de correos de inicio de semestre",type:"evidence"},
+];
+
+// ── STATE ──
+let state={tab:"repo",alliance:"all",query:""};
+let data={content:[],tasks:[],log:[]};
+let connected=false;
+
+// ── HELPERS ──
+const ga=id=>ALLIANCES.find(a=>a.id===id)||{name:"?",icon:"?"};
+const gt=id=>TYPES.find(t=>t.id===id)||{label:"?",icon:"?"};
+const fmt=d=>{try{return new Date(d+"T12:00:00").toLocaleDateString("es-MX",{day:"numeric",month:"short"})}catch{return d}};
+const today=()=>new Date().toISOString().split("T")[0];
+const esc=s=>String(s||"").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+
+// ── FIREBASE LISTENERS (Real-time) ──
+async function initFirebase(){
+  // Check if collections exist, seed if empty
+  const contentSnap=await db.collection("content").limit(1).get();
+  if(contentSnap.empty){
+    console.log("Seeding data...");
+    for(const c of SEED_CONTENT) await db.collection("content").add(c);
+    for(const t of SEED_TASKS) await db.collection("tasks").add(t);
+    for(const l of SEED_LOG) await db.collection("log").add(l);
+  }
+
+  // Real-time listeners
+  db.collection("content").orderBy("date","desc").onSnapshot(snap=>{
+    data.content=snap.docs.map(d=>({id:d.id,...d.data()}));
+    setConnected(true); render();
+  }, err=>{ console.error(err); setConnected(false); });
+
+  db.collection("tasks").onSnapshot(snap=>{
+    data.tasks=snap.docs.map(d=>({id:d.id,...d.data()}));
+    render();
+  });
+
+  db.collection("log").orderBy("date","desc").onSnapshot(snap=>{
+    data.log=snap.docs.map(d=>({id:d.id,...d.data()}));
+    render();
+  });
+}
+
+function setConnected(v){
+  connected=v;
+  const dot=document.getElementById("sync-dot");
+  const label=document.getElementById("sync-label");
+  if(v){dot.className="sync-dot";label.textContent="Sincronizado";}
+  else{dot.className="sync-dot offline";label.textContent="Sin conexión";}
+}
+
+// ── RENDER ──
+function render(){
+  updateStats(); updateDate();
+  const el=document.getElementById("content");
+  if(state.tab==="repo") renderRepo(el);
+  else if(state.tab==="tasks") renderTasks(el);
+  else if(state.tab==="log") renderLog(el);
+}
+
+function updateStats(){
+  const p=data.tasks.filter(t=>!t.done).length;
+  document.getElementById("stat-content").textContent=data.content.length;
+  document.getElementById("stat-pending").textContent=p;
+  document.getElementById("pending-badge").textContent=p;
+  document.getElementById("pending-badge").style.display=p>0?"":"none";
+}
+
+function updateDate(){
+  const d=new Date();
+  document.getElementById("today-day").textContent=d.getDate();
+  document.getElementById("today-label").textContent=d.toLocaleDateString("es-MX",{month:"short",year:"numeric"}).toUpperCase();
+}
+
+function filterItems(arr){
+  return arr.filter(i=>{
+    const ma=state.alliance==="all"||i.alliance===state.alliance||(i.shared&&i.sharedWith?.includes(state.alliance));
+    const ms=!state.query||(i.title||i.text||"").toLowerCase().includes(state.query)||i.tags?.some(t=>t.includes(state.query));
+    return ma&&ms;
+  });
+}
+
+// ── REPO ──
+function renderRepo(el){
+  const items=filterItems(data.content);
+  el.innerHTML=`<div style="animation:fadeUp .3s ease"><div class="section-header"><div><h1 class="serif section-title">Repositorio</h1><p class="section-sub">${items.length} recurso${items.length!==1?"s":""}</p></div><button class="btn-primary" onclick="openContentForm()">+ Nuevo contenido</button></div>
+  <div class="content-grid">${items.map((it,i)=>{const a=ga(it.alliance),tp=gt(it.type);return`<div class="card anim-up" style="padding:22px 24px;cursor:pointer;position:relative;animation-delay:${i*.04}s"><div class="ctx-menu"><button class="ctx-btn" onclick="openContentForm('${it.id}')" title="Editar">✎</button><button class="ctx-btn" onclick="confirmDelete('content','${it.id}','${esc(it.title)}')" title="Eliminar">🗑</button></div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:6px;padding-right:50px"><span class="pill pill-black">${a.icon} ${a.name}</span><span class="pill pill-lav">${tp.icon} ${tp.label}</span></div><h3 class="serif" style="font-size:21px;line-height:1.3;margin-bottom:14px">${esc(it.title)}</h3><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:20px">${(it.tags||[]).map(t=>`<span style="font-size:11px;font-weight:500;color:var(--text);background:var(--bg);padding:4px 12px;border-radius:8px;border:1px solid var(--border)">#${t}</span>`).join("")}</div><div style="display:flex;align-items:center;justify-content:space-between;padding-top:16px;border-top:1px solid var(--border)"><span style="font-size:12px;color:var(--tl)">${fmt(it.date)}</span>${it.shared?`<div style="display:flex;align-items:center;gap:6px"><span class="pill pill-green" style="font-size:10px;padding:3px 10px">Compartido</span>${(it.sharedWith||[]).slice(0,3).map(s=>`<span title="${ga(s).name}" style="font-size:12px">${ga(s).icon}</span>`).join("")}${(it.sharedWith||[]).length>3?`<span style="font-size:10px;color:var(--tl)">+${it.sharedWith.length-3}</span>`:""}</div>`:`<span style="font-size:11px;color:#ccc">Privado</span>`}</div>${it.url?`<a href="${esc(it.url)}" target="_blank" class="resource-link">🔗 Abrir recurso →</a>`:""}</div>`}).join("")}</div>${items.length===0?`<div style="text-align:center;padding:80px 20px"><div style="font-size:48px;margin-bottom:12px;opacity:.2">🔍</div><div class="serif" style="font-size:24px">Sin resultados</div></div>`:""}</div>`;
+}
+
+// ── TASKS ──
+function renderTasks(el){
+  const items=filterItems(data.tasks);const act=items.filter(t=>!t.done).length;
+  el.innerHTML=`<div style="animation:fadeUp .3s ease;max-width:740px"><div class="section-header"><div><h1 class="serif section-title">Pendientes</h1><p class="section-sub">${act} activa${act!==1?"s":""}</p></div><button class="btn-primary" onclick="openTaskForm()">+ Nueva tarea</button></div>
+  <div style="display:flex;flex-direction:column;gap:10px">${items.map((t,i)=>{const a=ga(t.alliance);return`<div class="card anim-up" style="padding:18px 22px;display:flex;align-items:flex-start;gap:16px;opacity:${t.done?.4:1};animation-delay:${i*.05}s"><button class="task-check ${t.done?"done":""}" onclick="toggleTask('${t.id}')">${t.done?"✓":""}</button><div style="flex:1"><div style="font-size:14px;font-weight:500;${t.done?"color:var(--tl);text-decoration:line-through":"color:var(--black)"};margin-bottom:10px;line-height:1.5">${esc(t.text)}</div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="pill pill-black" style="font-size:10px;padding:3px 11px">${a.icon} ${a.name}</span><span class="pill pill-${t.priority}" style="font-size:10px;padding:3px 11px;text-transform:uppercase;letter-spacing:.5px">${t.priority}</span><span style="font-size:11px;color:var(--tl)">${fmt(t.date)}</span></div></div><div style="display:flex;gap:4px;flex-shrink:0"><button class="ctx-btn" onclick="openTaskForm('${t.id}')">✎</button><button class="ctx-btn" onclick="confirmDelete('task','${t.id}','${esc(t.text).slice(0,40)}')">🗑</button></div></div>`}).join("")}</div>
+  <button class="add-row" onclick="openTaskForm()"><span class="add-icon">+</span> Agregar pendiente</button></div>`;
+}
+
+// ── LOG ──
+function renderLog(el){
+  const items=filterItems(data.log);
+  el.innerHTML=`<div style="animation:fadeUp .3s ease;max-width:740px"><div class="section-header"><div><h1 class="serif section-title">Registro y Evidencias</h1><p class="section-sub">Historial de actualizaciones y notas</p></div><button class="btn-primary" onclick="openLogForm()">+ Nueva entrada</button></div>
+  <div class="log-timeline"><div class="log-line"></div>${items.map((e,i)=>{const a=ga(e.alliance);const lt=LOG_TYPES.find(l=>l.id===e.type)||LOG_TYPES[2];return`<div class="log-entry anim-up" style="animation-delay:${i*.06}s"><div class="log-dot"></div><div class="card" style="padding:20px 22px"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:12px;color:var(--tl)">${fmt(e.date)}</span><span class="pill pill-${e.type}" style="font-size:10px;padding:3px 11px;text-transform:uppercase;letter-spacing:.5px">${lt.label}</span><span class="pill pill-black" style="font-size:10px;padding:3px 11px">${a.icon} ${a.name}</span></div><div style="display:flex;gap:4px"><button class="ctx-btn" onclick="openLogForm('${e.id}')">✎</button><button class="ctx-btn" onclick="confirmDelete('log','${e.id}','${esc(e.text).slice(0,40)}')">🗑</button></div></div><div style="font-size:14px;color:var(--text);line-height:1.6">${esc(e.text)}</div></div></div>`}).join("")}</div>
+  <button class="add-row" style="margin-left:36px;width:calc(100% - 36px)" onclick="openLogForm()"><span class="add-icon">+</span> Agregar entrada</button></div>`;
+}
+
+// ── ACTIONS ──
+function switchTab(t){state.tab=t;document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===t));render()}
+function filterAlliance(al){state.alliance=al;document.querySelectorAll("[data-alliance]").forEach(b=>b.classList.toggle("active",b.dataset.alliance===al));const p=document.getElementById("alliance-filter-pill");if(al!=="all"){const a=ga(al);p.innerHTML=`<span class="filter-pill">${a.icon} ${a.name}<span class="close" onclick="filterAlliance('all')">×</span></span>`;p.style.display=""}else p.style.display="none";render()}
+function onSearch(v){state.query=v.toLowerCase();render()}
+function toggleSidebar(){document.getElementById("sidebar").classList.toggle("hidden")}
+function toggleTask(id){const t=data.tasks.find(x=>x.id===id);if(t)db.collection("tasks").doc(id).update({done:!t.done})}
+function closeModal(){document.getElementById("modal-container").innerHTML=""}
+
+// ── FORMS ──
+function selectOpts(arr,key="id",label="name"){return arr.map(a=>`<option value="${a[key]}">${a.icon?a.icon+" ":""}${a[label]||a[key]}</option>`).join("")}
+
+function openContentForm(editId){
+  const item=editId?data.content.find(c=>c.id===editId):null;
+  document.getElementById("modal-container").innerHTML=`
+  <div class="modal-overlay" onclick="closeModal()"><div class="modal-box" onclick="event.stopPropagation()">
+    <div class="modal-header"><h2 class="serif" style="font-size:24px">${item?"Editar contenido":"Nuevo contenido"}</h2><button class="modal-close" onclick="closeModal()">×</button></div>
+    <div class="field"><label>Título</label><input id="f-title" value="${item?esc(item.title):""}" placeholder="Nombre del recurso"></div>
+    <div class="field-row"><div class="field"><label>Alianza</label><select id="f-alliance">${selectOpts(ALLIANCES,"id","name")}</select></div><div class="field"><label>Tipo</label><select id="f-type">${selectOpts(TYPES,"id","label")}</select></div></div>
+    <div class="field"><label>Tags (separados por coma)</label><input id="f-tags" value="${item?(item.tags||[]).join(", "):""}" placeholder="branding, logo, colores"></div>
+    <div class="field-row"><div class="field"><label>Fecha</label><input id="f-date" type="date" value="${item?item.date:today()}"></div><div class="field"><label>URL / Enlace</label><input id="f-url" value="${item?esc(item.url||""):""}" placeholder="https://..."></div></div>
+    <div class="field"><label><input type="checkbox" id="f-shared" ${item?.shared?"checked":""}> Compartir con otras alianzas</label><div id="share-chips" style="display:${item?.shared?"flex":"none"};flex-wrap:wrap;gap:6px;margin-top:10px"></div></div>
+    <div class="modal-actions"><button class="btn-secondary" onclick="closeModal()">Cancelar</button><button class="btn-primary" onclick="saveContent('${editId||""}')">Guardar</button></div>
+  </div></div>`;
+  if(item){document.getElementById("f-alliance").value=item.alliance;document.getElementById("f-type").value=item.type}
+  document.getElementById("f-shared").addEventListener("change",function(){document.getElementById("share-chips").style.display=this.checked?"flex":"none";renderShareChips(item?.sharedWith||[])});
+  if(item?.shared)renderShareChips(item.sharedWith||[])
+}
+
+function renderShareChips(sel){
+  const al=document.getElementById("f-alliance")?.value||"";
+  const el=document.getElementById("share-chips");if(!el)return;
+  el.innerHTML=ALLIANCES.filter(a=>a.id!==al).map(a=>`<span class="pill share-chip ${sel.includes(a.id)?"active":""}" style="cursor:pointer;background:${sel.includes(a.id)?"var(--black)":"#f5f5f5"};color:${sel.includes(a.id)?"var(--white)":"var(--tl)"}" data-aid="${a.id}" onclick="toggleShareChip(this)">${a.icon} ${a.name}</span>`).join("")
+}
+function toggleShareChip(el){el.classList.toggle("active");el.style.background=el.classList.contains("active")?"var(--black)":"#f5f5f5";el.style.color=el.classList.contains("active")?"var(--white)":"var(--tl)"}
+
+function saveContent(editId){
+  const title=document.getElementById("f-title").value.trim();if(!title)return;
+  const shared=document.getElementById("f-shared").checked;
+  const sharedWith=shared?[...document.querySelectorAll(".share-chip.active")].map(el=>el.dataset.aid).filter(Boolean):[];
+  const obj={title,alliance:document.getElementById("f-alliance").value,type:document.getElementById("f-type").value,tags:document.getElementById("f-tags").value.split(",").map(t=>t.trim()).filter(Boolean),date:document.getElementById("f-date").value,url:document.getElementById("f-url").value,shared,sharedWith};
+  if(editId)db.collection("content").doc(editId).update(obj);else db.collection("content").add(obj);
+  closeModal()
+}
+
+function openTaskForm(editId){
+  const item=editId?data.tasks.find(t=>t.id===editId):null;
+  document.getElementById("modal-container").innerHTML=`
+  <div class="modal-overlay" onclick="closeModal()"><div class="modal-box" onclick="event.stopPropagation()">
+    <div class="modal-header"><h2 class="serif" style="font-size:24px">${item?"Editar tarea":"Nueva tarea"}</h2><button class="modal-close" onclick="closeModal()">×</button></div>
+    <div class="field"><label>Descripción</label><textarea id="f-text" placeholder="¿Qué necesitas hacer?">${item?esc(item.text):""}</textarea></div>
+    <div class="field-row"><div class="field"><label>Alianza</label><select id="f-alliance">${selectOpts(ALLIANCES,"id","name")}</select></div><div class="field"><label>Prioridad</label><select id="f-priority">${PRIORITIES.map(p=>`<option value="${p.id}">${p.label}</option>`).join("")}</select></div></div>
+    <div class="field"><label>Fecha</label><input id="f-date" type="date" value="${item?item.date:today()}"></div>
+    <div class="modal-actions"><button class="btn-secondary" onclick="closeModal()">Cancelar</button><button class="btn-primary" onclick="saveTask('${editId||""}')">Guardar</button></div>
+  </div></div>`;
+  if(item){document.getElementById("f-alliance").value=item.alliance;document.getElementById("f-priority").value=item.priority}
+}
+function saveTask(editId){
+  const text=document.getElementById("f-text").value.trim();if(!text)return;
+  const obj={text,alliance:document.getElementById("f-alliance").value,priority:document.getElementById("f-priority").value,date:document.getElementById("f-date").value};
+  if(editId)db.collection("tasks").doc(editId).update(obj);else db.collection("tasks").add({...obj,done:false});
+  closeModal()
+}
+
+function openLogForm(editId){
+  const item=editId?data.log.find(l=>l.id===editId):null;
+  document.getElementById("modal-container").innerHTML=`
+  <div class="modal-overlay" onclick="closeModal()"><div class="modal-box" onclick="event.stopPropagation()">
+    <div class="modal-header"><h2 class="serif" style="font-size:24px">${item?"Editar entrada":"Nueva entrada"}</h2><button class="modal-close" onclick="closeModal()">×</button></div>
+    <div class="field"><label>Descripción</label><textarea id="f-text" placeholder="¿Qué se hizo o qué evidencia registras?">${item?esc(item.text):""}</textarea></div>
+    <div class="field-row"><div class="field"><label>Alianza</label><select id="f-alliance">${selectOpts(ALLIANCES,"id","name")}</select></div><div class="field"><label>Tipo</label><select id="f-logtype">${LOG_TYPES.map(l=>`<option value="${l.id}">${l.label}</option>`).join("")}</select></div></div>
+    <div class="field"><label>Fecha</label><input id="f-date" type="date" value="${item?item.date:today()}"></div>
+    <div class="modal-actions"><button class="btn-secondary" onclick="closeModal()">Cancelar</button><button class="btn-primary" onclick="saveLog('${editId||""}')">Guardar</button></div>
+  </div></div>`;
+  if(item){document.getElementById("f-alliance").value=item.alliance;document.getElementById("f-logtype").value=item.type}
+}
+function saveLog(editId){
+  const text=document.getElementById("f-text").value.trim();if(!text)return;
+  const obj={text,alliance:document.getElementById("f-alliance").value,type:document.getElementById("f-logtype").value,date:document.getElementById("f-date").value};
+  if(editId)db.collection("log").doc(editId).update(obj);else db.collection("log").add(obj);
+  closeModal()
+}
+
+function confirmDelete(type,id,name){
+  document.getElementById("modal-container").innerHTML=`
+  <div class="modal-overlay" onclick="closeModal()"><div class="modal-box" onclick="event.stopPropagation()">
+    <div class="modal-header"><h2 class="serif" style="font-size:24px">Confirmar eliminación</h2><button class="modal-close" onclick="closeModal()">×</button></div>
+    <p style="font-size:14px;color:var(--text);margin-bottom:24px;line-height:1.6">¿Estás seguro de eliminar <strong>"${name}"</strong>? Esta acción no se puede deshacer.</p>
+    <div class="modal-actions"><button class="btn-secondary" onclick="closeModal()">Cancelar</button><button class="btn-danger" onclick="doDelete('${type}','${id}')">Eliminar</button></div>
+  </div></div>`
+}
+function doDelete(type,id){
+  const col=type==="content"?"content":type==="task"?"tasks":"log";
+  db.collection(col).doc(id).delete();closeModal()
+}
+
+// ── INIT ──
+initFirebase();
+</script>
+</body>
+</html>
